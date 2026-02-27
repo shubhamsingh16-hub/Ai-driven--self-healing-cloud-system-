@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamFlix - Unlimited Movies & TV Shows</title>
+    <link href="https://fonts.googleapis.com/css2?family=Helvetica+Neue:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #141414;
+            color: #fff;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* --- UI Defaults --- */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 50px;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent);
+            position: fixed;
+            width: 100%;
+            box-sizing: border-box;
+            z-index: 100;
+        }
+
+        .logo {
+            color: #E50914;
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .hero {
+            height: 80vh;
+            background-image: url('https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 50px;
+            box-shadow: inset 0px -150px 100px -20px #141414;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            margin: 0 0 10px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 600px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .hero-buttons button {
+            padding: 10px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            margin-right: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-play {
+            background-color: #fff;
+            color: #000;
+        }
+
+        .btn-play:hover {
+            background-color: rgba(255, 255, 255, 0.7);
+        }
+
+        .btn-info {
+            background-color: rgba(109, 109, 110, 0.7);
+            color: #fff;
+        }
+
+        .row {
+            padding: 20px 50px;
+            position: relative;
+        }
+
+        .row h2 {
+            margin: 0 0 15px 0;
+            font-size: 1.4rem;
+        }
+
+        .posters {
+            display: flex;
+            overflow-y: hidden;
+            overflow-x: scroll;
+            padding: 20px;
+            gap: 15px;
+            margin-left: -20px;
+        }
+
+        .posters::-webkit-scrollbar {
+            display: none;
+        }
+
+        .poster {
+            width: 250px;
+            height: 140px;
+            object-fit: cover;
+            transition: transform 0.3s;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #222;
+        }
+
+        .poster:hover {
+            transform: scale(1.08);
+            z-index: 1;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+
+        /* --- THE CRASH / ATTACH MODES V2 --- */
+
+        /* Buffering Spinner (Overlays the active app) */
+        #buffer-overlay {
+            display: none;
+            /* Hidden normally */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            backdrop-filter: blur(2px);
+        }
+
+        .netflix-spinner {
+            border: 6px solid rgba(229, 9, 20, 0.3);
+            border-top: 6px solid #E50914;
+            border-radius: 50%;
+            width: 70px;
+            height: 70px;
+            animation: n-spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes n-spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* The 503 Crashed Screen (Full Page Replacement) */
+        #crash-wrapper {
+            display: none;
+            /* Hidden normally */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #141414;
+            z-index: 2000;
+            /* Absolute Top */
+            text-align: center;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .crash-header {
+            color: #E50914;
+            font-size: 4rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            letter-spacing: -2px;
+        }
+
+        .crash-title {
+            font-size: 2rem;
+            font-weight: normal;
+            margin-bottom: 20px;
+        }
+
+        .crash-body {
+            max-width: 600px;
+            color: #b3b3b3;
+            font-size: 1.2rem;
+            line-height: 1.6;
+        }
+
+        .err-code {
+            color: #fff;
+            font-weight: bold;
+            margin-top: 20px;
+            display: block;
+        }
+
+        .btn-reload {
+            margin-top: 40px;
+            background: #fff;
+            color: #000;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 4px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-reload:hover {
+            background: #e6e6e6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Crash Overlay (Full Black Screen) -->
+    <div id="crash-wrapper">
+        <div class="crash-header">StreamFlix</div>
+        <div class="crash-title">Netflix Service Error</div>
+        <div class="crash-body">
+            We are experiencing technical difficulties and cannot connect to the backend servers right now. Please try
+            again in a few moments.
+            <div class="err-code">Error Code: 503 Service Unavailable</div>
+            <div style="margin-top: 15px; font-size: 0.9rem; color: #E50914;">
+                <span id="ai-status">CONNECTION SEVERED. AWAITING AI AUTO-REMEDIATION...</span>
+            </div>
+        </div>
+        <button class="btn-reload" onclick="location.reload()">Reload Page</button>
+    </div>
+
+    <!-- Main Application Wrapper -->
+    <div id="app-root">
+        <!-- Buffer Overlay for Lag/CPU modes -->
+        <div id="buffer-overlay">
+            <div class="netflix-spinner"></div>
+            <h3 style="color: #b3b3b3; font-weight: normal;">Buffering... Low Bandwidth/CPU Bottleneck Detected</h3>
+        </div>
+
+        <nav class="navbar">
+            <div class="logo">StreamFlix</div>
+            <div class="nav-links">
+                <span>Home</span>
+                <span>TV Shows</span>
+                <span>Movies</span>
+                <span>My List</span>
+            </div>
+        </nav>
+
+        <div class="hero">
+            <h1>Cyberpunk 2077: Edgerunners</h1>
+            <p>In a dystopia riddled with corruption and cybernetic implants, a talented but reckless street kid strives
+                to become a mercenary outlaw.</p>
+            <div class="hero-buttons">
+                <button class="btn-play">▶ Play</button>
+                <button class="btn-info">ⓘ More Info</button>
+            </div>
+        </div>
+
+        <div class="row">
+            <h2>Trending Now</h2>
+            <div class="posters" id="row1"></div>
+        </div>
+        <div class="row">
+            <h2>Sci-Fi Thrillers</h2>
+            <div class="posters" id="row2"></div>
+        </div>
+    </div>
+
+    <script>
+        // Populate Placeholders for demo visuals
+        function fillRow(rowId, seedStart) {
+            const row = document.getElementById(rowId);
+            for (let i = 0; i < 8; i++) {
+                const img = document.createElement('img');
+                img.className = 'poster';
+                img.src = `https://picsum.photos/seed/${seedStart + i}/250/140`;
+                row.appendChild(img);
+            }
+        }
+        fillRow('row1', 300);
+        fillRow('row2', 400);
+
+        // --- STRICT V2 CLIENT-SIDE HEARTBEAT ---
+        let isCrashed = false;
+        let failCounter = 0;
+
+        async function doHeartbeat() {
+            // Once crashed, we stop checking. If healed, the user/script reloads.
+            // In a real demo, we will auto-reload if the fetch starts working again.
+
+            const startPing = performance.now();
+
+            try {
+                // AbortController to force a timeout if the server just hangs endlessly
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 sec max timeout
+
+                const res = await fetch('/health_check', { signal: controller.signal });
+                clearTimeout(timeoutId);
+
+                const latencyMs = performance.now() - startPing;
+
+                if (res.ok) {
+
+                    // If it WAS crashed but is now OK (healed), reload the page!
+                    if (isCrashed) {
+                        window.location.reload();
+                        return;
+                    }
+
+                    failCounter = 0; // reset
+
+                    // Buffering Logic: CPU Spike causes slow server response
+                    if (latencyMs > 1000) {
+                        document.getElementById('buffer-overlay').style.display = 'flex';
+                    } else {
+                        document.getElementById('buffer-overlay').style.display = 'none';
+                    }
+
+                } else {
+                    triggerCrash();
+                }
+
+            } catch (err) {
+                // Network failure or Abort Timeout (Connection Refused / Hard Kill)
+                failCounter++;
+                if (failCounter >= 2 && !isCrashed) {
+                    triggerCrash();
+                } else if (isCrashed) {
+                    // Check if it's back up yet? Actually we let it stay crashed until a fetch succeeds
+                }
+            }
+        }
+
+        function triggerCrash() {
+            isCrashed = true;
+            // Instantly hide the app root and show the Netflix Error
+            document.getElementById('app-root').style.display = 'none';
+            document.getElementById('crash-wrapper').style.display = 'flex';
+
+            // Blinking AI awaiting text
+            setInterval(() => {
+                const el = document.getElementById('ai-status');
+                el.style.opacity = el.style.opacity === '1' ? '0.3' : '1';
+            }, 800);
+        }
+
+        // Extremely fast polling (every 500ms) to ensure instant visual reaction to attacks
+        setInterval(doHeartbeat, 500);
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  patient:
+    build: ./netflix
+    container_name: patient_netflix
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+    networks:
+      - sentinel_net
+
+  dashboard:
+    build: ./dashboard
+    container_name: sentinel_dashboard
+    ports:
+      - "8080:8080"
+    depends_on:
+      - patient
+    networks:
+      - sentinel_net
+
+  healer:
+    build: ./healer
+    container_name: sentinel_healer
+    depends_on:
+      - dashboard
+      - patient
+    volumes:
+      # CRITICAL: Mounts the host Docker socket so the containerized Healer can control sibling containers
+      - //var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - sentinel_net
+
+networks:
+  sentinel_net:
+    driver: bridge
