@@ -10,6 +10,20 @@ services:
     networks:
       - sentinel_net
 
+  nginx:
+    image: nginx:alpine
+    container_name: sentinel_nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/nginx_dynamic.conf:/etc/nginx/conf.d/dynamic.conf:rw
+    depends_on:
+      - patient
+    restart: unless-stopped
+    networks:
+      - sentinel_net
+
   dashboard:
     build: ./dashboard
     container_name: sentinel_dashboard
@@ -26,9 +40,10 @@ services:
     depends_on:
       - dashboard
       - patient
+      - nginx
     volumes:
-      # CRITICAL: Mounts the host Docker socket so the containerized Healer can control sibling containers
       - //var/run/docker.sock:/var/run/docker.sock
+      - ./nginx:/etc/sentinel_nginx
     networks:
       - sentinel_net
 

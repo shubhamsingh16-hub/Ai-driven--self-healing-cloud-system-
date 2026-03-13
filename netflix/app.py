@@ -33,8 +33,12 @@ def browse():
     return render_template('browse.html', categories=categories, movies=movies)
 
 @app.route('/health')
-def health_check():
+def health():
     return jsonify({"status": "healthy"}), 200
+
+@app.route('/health_check')
+def health_check():
+    return 'OK', 200
 
 @app.route('/stress_cpu')
 def stress_cpu():
